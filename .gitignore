@@ -2,5 +2,7 @@
 *.tgz
 node_modules/
 build/
+.gradle/
+android/build/
 .DS_Store
 *.log
