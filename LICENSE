@@ -1,0 +1,17 @@
+GeoTrace Commercial Software License Agreement
+
+Copyright (c) 2026 GeoTrace. All rights reserved.
+
+1. Commercial Production Use
+Production release builds of applications distributing or linking `react-native-geo-trace` (including Android `geotrace-core.aar`, iOS `GeoTraceCore.xcframework`, and TypeScript/native bridge wrappers) require a valid, cryptographically signed commercial license key bound to your application identifier (`packageName` / `bundleIdentifier`).
+
+To obtain or purchase a commercial license key, contact: info@izonnet.com
+
+2. Free Evaluation Mode (Development & Testing Only)
+You are granted a limited, non-production license to install and run the Software free of charge without a license key solely in development environments (iOS Simulator, Xcode Development builds, Android Emulator, and React Native Debug builds). Evaluation Mode must not be used for production release, Enterprise/In-House/MDM, Ad-Hoc, App Store, or Google Play deployments.
+
+3. Restrictions
+Except where expressly permitted by applicable law, you may not decompile, reverse engineer, disassemble, tamper with license verification controls, redistribute the compiled core binaries (`geotrace-core.aar`, `GeoTraceCore.xcframework`) as a standalone SDK, or bypass evaluation checks for production distribution.
+
+4. Disclaimer of Warranty & Liability
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.

@@ -1,0 +1,37 @@
+{
+  "name": "react-native-geo-trace",
+  "version": "1.0.0",
+  "description": "Production-grade, battery-conscious background path tracker and motion engine for React Native",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib",
+    "android/build.gradle",
+    "android/libs/geotrace-core.aar",
+    "android/src/main/AndroidManifest.xml",
+    "android/src/main/java/com/geotrace/tracker/bridge",
+    "ios/Bridge",
+    "ios/GeoTraceCore.xcframework",
+    "ios/PrivacyInfo.xcprivacy",
+    "RNGeoTrace.podspec",
+    "react-native.config.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "react-native",
+    "geolocation",
+    "background-location",
+    "tracking",
+    "geofencing",
+    "battery-optimization",
+    "motion-detection",
+    "offline-sync"
+  ],
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-native": ">=0.70.0"
+  },
+  "author": "GeoTrace <info@izonnet.com>",
+  "license": "SEE LICENSE IN LICENSE"
+}

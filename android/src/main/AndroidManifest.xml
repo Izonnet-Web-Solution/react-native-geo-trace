@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.geotrace.tracker.bridge">
+    <application>
+        <!-- React Native Background Headless Task Service -->
+        <service
+            android:name="com.geotrace.tracker.bridge.PathTrackerHeadlessTaskService"
+            android:exported="false" />
+    </application>
+</manifest>

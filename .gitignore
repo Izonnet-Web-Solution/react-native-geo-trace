@@ -1,0 +1,6 @@
+# Never commit npm tarballs or local caches to the public repository
+*.tgz
+node_modules/
+build/
+.DS_Store
+*.log
