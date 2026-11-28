@@ -67,6 +67,7 @@ export default class PathTracker {
     static sync(): Promise<{
         success: boolean;
         uploadedCount: number;
+        remainingCount?: number;
     }>;
     /**
      * Resets the accumulated odometer to 0 meters.
@@ -179,6 +180,6 @@ export default class PathTracker {
      * Registers a headless JS task to process location events in the background
      * when the app is completely terminated (swipe-killed).
      */
-    static registerHeadlessTask(task: (location: LocationPoint) => Promise<void>): void;
+    static registerHeadlessTask(task: (event: any) => Promise<void>): void;
 }
 //# sourceMappingURL=index.d.ts.map

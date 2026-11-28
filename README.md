@@ -456,7 +456,7 @@ await PathTracker.addGeofence({
 
 ### Offline Storage & HTTP Sync API
 
-* `PathTracker.sync(): Promise<{ success: boolean; uploadedCount: number }>` — Manually flushes queued SQLite records to `config.url`.
+* `PathTracker.sync(): Promise<{ success: boolean; uploadedCount: number; remainingCount?: number }>` — Manually flushes queued SQLite records to `config.url`.
 * `PathTracker.getPendingCount(): Promise<number>` — Unsynced records awaiting upload.
 * `PathTracker.getCount(): Promise<number>` — Total records stored in SQLite.
 * `PathTracker.getLocations(query?: { limit?: number; order?: 'ASC' | 'DESC' }): Promise<LocationPoint[]>` — Queries cached offline records.

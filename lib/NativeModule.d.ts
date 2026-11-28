@@ -13,6 +13,7 @@ export declare class NativeBridgeResolver {
     static sync(): Promise<{
         success: boolean;
         uploadedCount: number;
+        remainingCount?: number;
     }>;
     static resetOdometer(): Promise<void>;
     static getOdometer(): Promise<number>;
