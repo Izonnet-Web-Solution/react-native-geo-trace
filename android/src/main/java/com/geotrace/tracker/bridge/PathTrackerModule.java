@@ -11,6 +11,7 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableMap;
 import com.facebook.react.bridge.ReadableMapKeySetIterator;
+import com.facebook.react.bridge.ReadableType;
 import com.facebook.react.bridge.WritableArray;
 import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.bridge.WritableNativeArray;
@@ -980,12 +981,33 @@ public final class PathTrackerModule extends ReactContextBaseJavaModule {
         return state;
     }
 
-    private Map<String, String> readableMapToStringMap(ReadableMap map) {
+    private Map<String, String> readableMapToStringMap(@Nullable ReadableMap map) {
         Map<String, String> out = new HashMap<>();
+        if (map == null) {
+            return out;
+        }
         ReadableMapKeySetIterator it = map.keySetIterator();
         while (it.hasNextKey()) {
             String key = it.nextKey();
-            out.put(key, map.getString(key));
+            switch (map.getType(key)) {
+                case String:
+                    String val = map.getString(key);
+                    if (val != null) {
+                        out.put(key, val);
+                    }
+                    break;
+                case Number:
+                    double d = map.getDouble(key);
+                    out.put(key, (d == Math.rint(d) && !Double.isInfinite(d))
+                            ? String.valueOf((long) d)
+                            : String.valueOf(d));
+                    break;
+                case Boolean:
+                    out.put(key, String.valueOf(map.getBoolean(key)));
+                    break;
+                default:
+                    break;
+            }
         }
         return out;
     }

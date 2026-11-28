@@ -4,6 +4,18 @@
   "description": "Production-grade, battery-conscious background path tracker and motion engine for React Native",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
+  "homepage": "https://github.com/Izonnet-Web-Solution/react-native-geo-trace#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Izonnet-Web-Solution/react-native-geo-trace.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Izonnet-Web-Solution/react-native-geo-trace/issues",
+    "email": "info@izonnet.com"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "files": [
     "lib",
     "android/build.gradle",
