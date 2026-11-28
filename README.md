@@ -630,12 +630,19 @@ Mobile operating systems impose strict hardware and privacy boundaries that **no
 
 ## 💡 Best Practices
 
-1. **Call `ready()` Early**: Call `PathTracker.ready(config)` once in your root App component so the engine restores its state before UI renders.
-2. **Follow the Single-Source License Rule**: Prefer adding your license keys to `Info.plist` and `AndroidManifest.xml` so background auto-start services on device reboot can verify authorization immediately without waiting for JavaScript to mount.
-3. **Handle App Store Review Guidelines (iOS)**: In App Store Connect, clearly describe why background location is required for your app's core features (navigation, fleet tracking, mileage logging) and match your `Info.plist` usage strings.
-4. **Use `autoSync` with `batchSize`**: Batching points (e.g. `batchSize: 50`, `autoSyncThreshold: 10`) reduces cellular radio wakeups and saves battery.
-5. **Handle GPS Toggle State**: Always listen to `onProviderChange` and handle `LOCATION_SERVICES_DISABLED` on `start()` (or use `requestLocationSettings()`) so users are prompted smoothly if device GPS is switched off.
-6. **Clean up listeners**: Always call `.remove()` on event subscriptions in React `useEffect` cleanups to prevent memory leaks.
+1. **Configure Optimal Device Permissions & Battery Settings (Recommended for Best Reliability):**
+   The SDK performs best for continuous background routes, odometer accuracy, and geofencing when users grant these system settings:
+   * **Android (`App info` Settings):**
+     * **Permissions → Location:** Select **`Allow all the time`** and turn ON **`Use precise location`**.
+     * **App battery usage → Allow background usage:** Toggle **ON** and select **`Unrestricted`** (instead of *Optimized*) so Android Doze/OEM power savers do not kill the tracking service in the background. Use `PathTracker.deviceSettings` to guide users directly to these screens.
+   * **iOS (`Settings → <Your App> → Location`):**
+     * Select **`Always`** and turn ON **`Precise Location`** (check `accuracyAuthorization` via `getProviderState()` and prompt `requestTemporaryFullAccuracy()` if Precision is off).
+2. **Call `ready()` Early**: Call `PathTracker.ready(config)` once in your root App component so the engine restores its state before UI renders.
+3. **Follow the Single-Source License Rule**: Prefer adding your license keys to `Info.plist` and `AndroidManifest.xml` so background auto-start services on device reboot can verify authorization immediately without waiting for JavaScript to mount.
+4. **Handle App Store Review Guidelines (iOS)**: In App Store Connect, clearly describe why background location is required for your app's core features (navigation, fleet tracking, mileage logging) and match your `Info.plist` usage strings.
+5. **Use `autoSync` with `batchSize`**: Batching points (e.g. `batchSize: 50`, `autoSyncThreshold: 10`) reduces cellular radio wakeups and saves battery.
+6. **Handle GPS Toggle State**: Always listen to `onProviderChange` and handle `LOCATION_SERVICES_DISABLED` on `start()` (or use `requestLocationSettings()`) so users are prompted smoothly if device GPS is switched off.
+7. **Clean up listeners**: Always call `.remove()` on event subscriptions in React `useEffect` cleanups to prevent memory leaks.
 
 ---
 
@@ -643,3 +650,11 @@ Mobile operating systems impose strict hardware and privacy boundaries that **no
 
 * **Evaluation Mode**: Free for local development & testing (iOS Simulator, Android Emulator, and Debug builds).
 * **Commercial Production License**: Subject to commercial licensing terms (see [LICENSE](./LICENSE)). To obtain license keys, pricing, or enterprise support, contact **`info@izonnet.com`**.
+
+---
+
+#### Disclaimer & Production Responsibility
+
+Before deploying any application integrating `react-native-geo-trace` to production, you are solely responsible for thoroughly testing and verifying the end-to-end integration—including runtime permissions, battery optimization behavior, geofencing, background execution, HTTP synchronization, and release license validation—on physical Android and iOS target devices.
+
+This SDK is provided on an **"AS IS"** basis. While engineered for high reliability, the authors, maintainers, and **GeoTrace / Izonnet** make no warranties regarding uninterrupted operation across all OEM devices, operating system versions, or network conditions, and accept no liability for any direct, indirect, incidental, operational, financial, or data losses or damages resulting from improper integration, misconfiguration, unverified production deployment, OS background restrictions, or hardware limitations.
