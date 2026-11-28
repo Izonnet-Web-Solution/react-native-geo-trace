@@ -267,14 +267,16 @@ RCT_EXPORT_MODULE(CustomPathTrackerModule);
   RCT_EXPORT_METHOD(ready : (NSDictionary *)config resolver : (
       RCTPromiseResolveBlock)resolve rejecter : (RCTPromiseRejectBlock)reject) {
     @try {
-      NSLog(@"[CustomPathTrackerModule] ready() invoked with config: %@",
-            config);
       if (config[@"license"] && [config[@"license"] isKindOfClass:[NSString class]]) {
         [[GeoTraceLicenseManager sharedInstance] initializeWithLicense:(NSString *)config[@"license"]];
       } else {
         [[GeoTraceLicenseManager sharedInstance] showEvaluationBannerIfNeeded];
       }
       [_config updateWithDictionary:config];
+      if (_config.debug) {
+        NSLog(@"[CustomPathTrackerModule] ready() invoked with config: %@",
+              config);
+      }
       _locationEngine.config = _config;
 
       // Defense check & auto-resume: if tracking was active
@@ -287,8 +289,13 @@ RCT_EXPORT_MODULE(CustomPathTrackerModule);
           [_motionDetector stopMonitoring];
         } else {
           [_locationEngine startUpdatingLocation];
-          [_motionDetector setIsMoving:YES];
-          [_motionDetector startMonitoring];
+          if (_config.disableMotionActivityUpdates) {
+            [_motionDetector setIsMoving:NO];
+            [_motionDetector stopMonitoring];
+          } else {
+            [_motionDetector setIsMoving:YES];
+            [_motionDetector startMonitoring];
+          }
         }
       }
 
@@ -308,14 +315,16 @@ RCT_EXPORT_MODULE(CustomPathTrackerModule);
   RCT_EXPORT_METHOD(setConfig : (NSDictionary *)config resolver : (
       RCTPromiseResolveBlock)resolve rejecter : (RCTPromiseRejectBlock)reject) {
     @try {
-      NSLog(@"[CustomPathTrackerModule] setConfig() invoked with config: %@",
-            config);
       if (config[@"license"] && [config[@"license"] isKindOfClass:[NSString class]]) {
         [[GeoTraceLicenseManager sharedInstance] initializeWithLicense:(NSString *)config[@"license"]];
       } else {
         [[GeoTraceLicenseManager sharedInstance] showEvaluationBannerIfNeeded];
       }
       [_config updateWithDictionary:config];
+      if (_config.debug) {
+        NSLog(@"[CustomPathTrackerModule] setConfig() invoked with config: %@",
+              config);
+      }
       _locationEngine.config = _config;
 
       // Defense check & auto-resume: if tracking was active
@@ -328,8 +337,13 @@ RCT_EXPORT_MODULE(CustomPathTrackerModule);
           [_motionDetector stopMonitoring];
         } else {
           [_locationEngine startUpdatingLocation];
-          [_motionDetector setIsMoving:YES];
-          [_motionDetector startMonitoring];
+          if (_config.disableMotionActivityUpdates) {
+            [_motionDetector setIsMoving:NO];
+            [_motionDetector stopMonitoring];
+          } else {
+            [_motionDetector setIsMoving:YES];
+            [_motionDetector startMonitoring];
+          }
         }
       }
 
@@ -377,8 +391,13 @@ RCT_EXPORT_MODULE(CustomPathTrackerModule);
       _isMoving = YES;
       _lastEmittedMotionState = -1;
       [_locationEngine startUpdatingLocation];
-      [_motionDetector setIsMoving:YES];
-      [_motionDetector startMonitoring];
+      if (_config.disableMotionActivityUpdates) {
+        [_motionDetector setIsMoving:NO];
+        [_motionDetector stopMonitoring];
+      } else {
+        [_motionDetector setIsMoving:YES];
+        [_motionDetector startMonitoring];
+      }
       resolve([self getStateMap]);
     } @catch (NSException *e) {
       reject(@"START_ERROR", e.reason, nil);

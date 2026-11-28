@@ -323,11 +323,11 @@ Pass this configuration object to `PathTracker.ready(config)` or `PathTracker.se
 | **`showsBackgroundLocationIndicator`** | `boolean` | `true` | **(iOS only)** Controls the blue status bar / Dynamic Island background indicator. |
 | **`url`** | `string` | `undefined` | Remote HTTP endpoint URL for uploading location batches. |
 | **`method`** | `'POST'` \| `'PUT'` | `'POST'` | HTTP request method used for syncing locations. |
-| **`httpRootProperty`** | `string` | `undefined` | Optional JSON root key wrapping uploaded locations payload (e.g. `'locations'`). |
+| **`httpRootProperty`** | `string` | `undefined` (iOS) / `'location'` (Android) | JSON root key wrapping uploaded locations payload (e.g. `'locations'`). Pass `'.'` on Android to omit the wrapper key and send raw JSON. |
 | **`headers`** | `Record<string, string>` | `{}` | Custom HTTP headers attached to every sync request (e.g. `Authorization`). |
 | **`params`** | `Record<string, string>` | `{}` | Static key-value metadata merged into sync request JSON body. |
 | **`autoSync`** | `boolean` | `true` | Automatically uploads queued records when network is available. |
-| **`autoSyncThreshold`** | `number` | `1` | Minimum pending records in SQLite before autoSync triggers an upload. |
+| **`autoSyncThreshold`** | `number` | `1` (iOS) / `0` (Android) | Minimum pending records in SQLite before autoSync triggers an upload. |
 | **`batchSync`** | `boolean` | `true` | Sends an array batch (`true`) or single record per request (`false`). |
 | **`batchSize`** / **`maxBatchSize`** | `number` | `50` | Maximum number of location records per HTTP upload batch. |
 | **`maxRecordsToPersist`** | `number` | `10000` | Maximum records kept in local SQLite before oldest records are pruned. |
@@ -366,7 +366,7 @@ Manually switches the engine between **Moving** (`true`) and **Stationary/Sleep*
 Returns the current runtime state (`enabled`, `isMoving`, `odometer`, `trackingMode`, `pendingSyncCount`, `licenseStatus`).
 
 #### `PathTracker.getCurrentPosition(options?: CurrentPositionOptions): Promise<LocationPoint>`
-Requests a single high-accuracy GPS snapshot (or returns cached telemetry within `options.maximumAge`). Fails fast with `LOCATION_SERVICES_DISABLED` if device GPS is off and no fresh cached fix exists.
+Requests a single high-accuracy GPS snapshot (or returns cached telemetry within `options.maximumAge` matching optional `options.desiredAccuracy` in meters). Supports `options.persist` (default `true`) and optional `options.extras`. Fails fast with `LOCATION_SERVICES_DISABLED` if device GPS is off and no qualifying cached fix exists.
 
 #### `PathTracker.getLicenseStatus(): Promise<LicenseStatus>`
 Queries the current license status:
@@ -446,8 +446,11 @@ await PathTracker.addGeofence({
   notifyOnExit: true,
   notifyOnDwell: true,
   loiteringDelay: 30000, // 30 seconds dwell required before trigger
+  extras: { siteCode: 'WH-01' },
 });
 ```
+
+> **Note:** On **Android**, user geofences require granted `ACCESS_FINE_LOCATION` (and `"Always"` / `ACCESS_BACKGROUND_LOCATION` for background & killed-state triggers); up to **99 custom geofences** are supported simultaneously (with 1 slot reserved for stationary sleep recovery) and survive device reboots. On **iOS**, CoreLocation supports **20 simultaneous monitored regions**, automatically prioritizing the 19 nearest zones around the user's location (plus 1 slot for stationary sleep).
 
 ---
 
@@ -579,8 +582,8 @@ Mobile operating systems impose strict hardware and privacy boundaries that **no
 5. **Reduced / Approximate Location Precision (Android 12+ / iOS 14+):**
    * Users can choose **Approximate** location (~1–2 km accuracy), which degrades route fidelity and geofencing.
    * **What to do:** Check `accuracyAuthorization` (`1` = Reduced) in `getProviderState()` / `onProviderChange()` and request an upgrade via `PathTracker.requestTemporaryFullAccuracy()`.
-6. **iOS 20-Region Geofence Limit & Force-Quit:**
-   * Apple CoreLocation limits each app to **20 simultaneous monitored circular regions** (with 1 slot used internally for the stationary sleep geofence when `stopOnTerminate: false`).
+6. **OS Geofence Limits & iOS Force-Quit:**
+   * **iOS CoreLocation** limits each app to **20 simultaneous monitored circular regions** (with 1 slot reserved internally for the stationary sleep geofence when `stopOnTerminate: false`; if you add more than 19 zones, the SDK dynamically prioritizes the 19 nearest geofences). **Android Google Play Services** supports up to **99 active user geofences** (1 slot out of 100 reserved for stationary sleep).
    * If a user explicitly swipes away / force-quits the app on iOS, continuous GPS pauses until a significant location change / stationary geofence exit (~150m+) relaunches the app in the background (when `stopOnTerminate: false`).
 7. **Indoor / Tunnel GPS Attenuation & Offline Queuing:**
    * Basements, underground garages, and tunnels block satellite signals; low-accuracy outliers are filtered automatically. During Airplane Mode or network loss, records remain safely stored in SQLite until connectivity returns.

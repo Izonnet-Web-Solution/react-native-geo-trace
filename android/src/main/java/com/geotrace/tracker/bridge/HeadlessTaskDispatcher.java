@@ -133,11 +133,19 @@ public final class HeadlessTaskDispatcher implements TrackerEventDispatcher {
      * If app is killed -> invokes PathTrackerHeadlessTaskService.
      */
     public void dispatchGeofence(String identifier, String action, @Nullable LocationRecord record) {
+        double timestamp = record != null ? (double) record.getTimestamp() : (double) System.currentTimeMillis();
+        org.json.JSONObject recordJson = record != null ? record.getJsonObject() : null;
+        org.json.JSONObject extrasJson = recordJson != null ? recordJson.optJSONObject("extras") : null;
+
         if (hasActiveReactInstance()) {
             WritableMap map = new WritableNativeMap();
             map.putString("identifier", identifier);
             map.putString("action", action);
             map.putMap("location", MapConverter.locationRecordToMap(record));
+            map.putDouble("timestamp", timestamp);
+            if (extrasJson != null) {
+                map.putMap("extras", MapConverter.toWritableMap(extrasJson));
+            }
             sendEventToJs("onGeofence", map);
             sendEventToJs("geofence", map);
         } else if (this.applicationContext != null) {
@@ -147,8 +155,12 @@ public final class HeadlessTaskDispatcher implements TrackerEventDispatcher {
                 bundle.putString("event", "geofence");
                 bundle.putString("identifier", identifier);
                 bundle.putString("action", action);
-                if (record != null) {
-                    bundle.putBundle("location", MapConverter.jsonToBundle(record.getJsonObject()));
+                bundle.putDouble("timestamp", timestamp);
+                if (recordJson != null) {
+                    bundle.putBundle("location", MapConverter.jsonToBundle(recordJson));
+                }
+                if (extrasJson != null) {
+                    bundle.putBundle("extras", MapConverter.jsonToBundle(extrasJson));
                 }
                 headlessIntent.putExtras(bundle);
 

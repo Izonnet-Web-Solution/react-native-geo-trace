@@ -15,6 +15,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) BOOL startOnBoot;
 @property (nonatomic, assign) BOOL preventSuspend;
 @property (nonatomic, assign) BOOL disableLocationAuthorizationAlert;
+@property (nonatomic, assign) BOOL showsBackgroundLocationIndicator;
+@property (nonatomic, copy) NSString *locationAuthorizationRequest;
+@property (nonatomic, assign) BOOL disableMotionActivityUpdates;
+@property (nonatomic, assign) BOOL debug;
 @property (nonatomic, assign) NSTimeInterval heartbeatInterval;
 
 @property (nonatomic, assign) BOOL autoSync;

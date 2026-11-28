@@ -24,6 +24,7 @@ import com.geotrace.tracker.permission.BackgroundPermissionRationale;
 import com.geotrace.tracker.permission.PermissionCallback;
 import com.geotrace.tracker.permission.PermissionConstants;
 import com.geotrace.tracker.permission.PermissionManager;
+import com.geotrace.tracker.service.CustomGeofenceManager;
 import com.geotrace.tracker.service.FusedLocationEngine;
 import com.geotrace.tracker.service.LocationForegroundService;
 import com.geotrace.tracker.service.LocationProviderManager;
@@ -104,60 +105,81 @@ public final class PathTrackerModule extends ReactContextBaseJavaModule {
         SyncConfig syncConfig = dataStore.getSyncConfig();
 
         // Tracking parameters
-        if (config.hasKey("distanceFilter")) {
+        if (config.hasKey("distanceFilter") && !config.isNull("distanceFilter")) {
             settings.setDistanceFilter((float) config.getDouble("distanceFilter"));
         }
-        if (config.hasKey("desiredAccuracy")) {
+        if (config.hasKey("desiredAccuracy") && !config.isNull("desiredAccuracy")) {
             settings.setDesiredAccuracy(config.getString("desiredAccuracy"));
         }
-        if (config.hasKey("stationaryRadius")) {
+        if (config.hasKey("stationaryRadius") && !config.isNull("stationaryRadius")) {
             settings.setStationaryRadius((float) config.getDouble("stationaryRadius"));
         }
-        if (config.hasKey("stopTimeout")) {
+        if (config.hasKey("stopTimeout") && !config.isNull("stopTimeout")) {
             long timeout = (long) config.getDouble("stopTimeout");
             // stopTimeout is specified in minutes (e.g. 5).
             // If passed as minutes (<= 60), convert to milliseconds.
             long timeoutMs = (timeout <= 60 && timeout > 0) ? (timeout * 60 * 1000L) : timeout;
             settings.setStopTimeout(timeoutMs);
         }
-        if (config.hasKey("stopOnTerminate")) {
+        if (config.hasKey("disableElasticity") && !config.isNull("disableElasticity")) {
+            settings.setDisableElasticity(config.getBoolean("disableElasticity"));
+        }
+        if (config.hasKey("elasticityMultiplier") && !config.isNull("elasticityMultiplier")) {
+            settings.setElasticityMultiplier((float) config.getDouble("elasticityMultiplier"));
+        }
+        if (config.hasKey("stopOnTerminate") && !config.isNull("stopOnTerminate")) {
             settings.setStopOnTerminate(config.getBoolean("stopOnTerminate"));
         }
-        if (config.hasKey("startOnBoot")) {
+        if (config.hasKey("startOnBoot") && !config.isNull("startOnBoot")) {
             settings.setStartOnBoot(config.getBoolean("startOnBoot"));
         }
-        if (config.hasKey("notificationTitle")) {
+        if (config.hasKey("notificationTitle") && !config.isNull("notificationTitle")) {
             settings.setNotificationTitle(config.getString("notificationTitle"));
         }
-        if (config.hasKey("notificationText")) {
+        if (config.hasKey("notificationText") && !config.isNull("notificationText")) {
             settings.setNotificationText(config.getString("notificationText"));
+        }
+        if (config.hasKey("debug") && !config.isNull("debug")) {
+            settings.setDebug(config.getBoolean("debug"));
         }
 
         // HTTP sync parameters
-        if (config.hasKey("url")) {
+        if (config.hasKey("url") && !config.isNull("url")) {
             syncConfig.setUrl(config.getString("url"));
         }
-        if (config.hasKey("autoSync")) {
+        if (config.hasKey("method") && !config.isNull("method")) {
+            syncConfig.setMethod(config.getString("method"));
+        }
+        if (config.hasKey("httpRootProperty") && !config.isNull("httpRootProperty")) {
+            syncConfig.setHttpRootProperty(config.getString("httpRootProperty"));
+        }
+        if (config.hasKey("autoSync") && !config.isNull("autoSync")) {
             syncConfig.setAutoSync(config.getBoolean("autoSync"));
         }
-        if (config.hasKey("autoSyncThreshold")) {
+        if (config.hasKey("autoSyncThreshold") && !config.isNull("autoSyncThreshold")) {
             syncConfig.setAutoSyncThreshold(config.getInt("autoSyncThreshold"));
         }
-        if (config.hasKey("batchSync")) {
+        if (config.hasKey("batchSync") && !config.isNull("batchSync")) {
             syncConfig.setBatchSync(config.getBoolean("batchSync"));
         }
-        if (config.hasKey("maxBatchSize")) {
+        if (config.hasKey("maxBatchSize") && !config.isNull("maxBatchSize")) {
             syncConfig.setMaxBatchSize(config.getInt("maxBatchSize"));
-        } else if (config.hasKey("batchSize")) {
+        } else if (config.hasKey("batchSize") && !config.isNull("batchSize")) {
             syncConfig.setMaxBatchSize(config.getInt("batchSize"));
         }
-        if (config.hasKey("httpTimeout")) {
+        if (config.hasKey("maxDaysToPersist") && !config.isNull("maxDaysToPersist")) {
+            syncConfig.setMaxDaysToPersist(config.getInt("maxDaysToPersist"));
+        }
+        if (config.hasKey("maxRecordsToPersist") && !config.isNull("maxRecordsToPersist")) {
+            syncConfig.setMaxRecordsToPersist(config.getInt("maxRecordsToPersist"));
+        }
+        if (config.hasKey("httpTimeout") && !config.isNull("httpTimeout")) {
             syncConfig.setHttpTimeout(config.getInt("httpTimeout"));
         }
-        if (config.hasKey("headers") && config.getMap("headers") != null) {
+        if (config.hasKey("headers") && !config.isNull("headers") && config.getMap("headers") != null) {
             syncConfig.setHeaders(readableMapToStringMap(config.getMap("headers")));
         }
-        if (config.hasKey("params") && config.getMap("params") != null) {
+        if (config.hasKey("params") && !config.isNull("params") && config.getMap("params") != null) {
             syncConfig.setParams(readableMapToStringMap(config.getMap("params")));
         }
         dataStore.updateSyncConfig(syncConfig);
@@ -228,6 +250,11 @@ public final class PathTrackerModule extends ReactContextBaseJavaModule {
             if (settings.isEnabled() && !LicenseManager.getInstance(context).isTrackingAuthorized()) {
                 settings.setEnabled(false);
                 LocationForegroundService.stop(context);
+            } else if (settings.isEnabled()) {
+                LocationForegroundService activeService = LocationForegroundService.getActiveInstance();
+                if (activeService != null) {
+                    activeService.refreshTrackingConfiguration();
+                }
             }
             promise.resolve(getStateMap());
         } catch (Exception e) {
@@ -437,29 +464,38 @@ public final class PathTrackerModule extends ReactContextBaseJavaModule {
             long timeoutMs = 10000L;
             long maximumAgeMs = 10000L;
             boolean persist = true;
+            Float desiredAccuracyMeters = null;
+            org.json.JSONObject extrasJson = null;
 
             if (options != null) {
-                if (options.hasKey("timeout")) {
+                if (options.hasKey("timeout") && !options.isNull("timeout")) {
                     double t = options.getDouble("timeout");
                     if (t <= 1000.0 && t > 0.0) {
                         t = t * 1000.0;
                     }
                     timeoutMs = (long) Math.max(1000.0, t);
                 }
-                if (options.hasKey("maximumAge")) {
+                if (options.hasKey("maximumAge") && !options.isNull("maximumAge")) {
                     double a = options.getDouble("maximumAge");
                     if (a <= 1000.0 && a > 0.0) {
                         a = a * 1000.0;
                     }
                     maximumAgeMs = (long) Math.max(0.0, a);
                 }
-                if (options.hasKey("persist")) {
+                if (options.hasKey("desiredAccuracy") && !options.isNull("desiredAccuracy")) {
+                    desiredAccuracyMeters = (float) Math.max(1.0, options.getDouble("desiredAccuracy"));
+                }
+                if (options.hasKey("persist") && !options.isNull("persist")) {
                     persist = options.getBoolean("persist");
+                }
+                if (options.hasKey("extras") && !options.isNull("extras") && options.getMap("extras") != null) {
+                    extrasJson = MapConverter.toJson(options.getMap("extras"));
                 }
             }
 
             final boolean shouldPersist = persist;
-            engine.requestSingleUpdate(timeoutMs, maximumAgeMs, new FusedLocationEngine.SingleLocationCallback() {
+            final org.json.JSONObject finalExtras = extrasJson;
+            engine.requestSingleUpdate(timeoutMs, maximumAgeMs, desiredAccuracyMeters, new FusedLocationEngine.SingleLocationCallback() {
                 @Override
                 public void onSuccess(Location location) {
                     Odometer odometer = Odometer.getInstance(context);
@@ -471,7 +507,8 @@ public final class PathTrackerModule extends ReactContextBaseJavaModule {
                             -1.0f,
                             false,
                             "unknown",
-                            100);
+                            100,
+                            finalExtras);
                     if (shouldPersist) {
                         DataStore.getInstance(context).persist(record, () -> {
                             promise.resolve(MapConverter.locationRecordToMap(record));
@@ -619,27 +656,136 @@ public final class PathTrackerModule extends ReactContextBaseJavaModule {
 
     @ReactMethod
     public void addGeofence(@Nullable ReadableMap geofence, final Promise promise) {
-        if (rejectIfUnauthorized(promise)) {
-            return;
+        try {
+            if (rejectIfUnauthorized(promise)) {
+                return;
+            }
+            if (geofence == null) {
+                promise.reject("INVALID_GEOFENCE", "Geofence configuration cannot be null");
+                return;
+            }
+            String identifier = (geofence.hasKey("identifier") && !geofence.isNull("identifier"))
+                    ? geofence.getString("identifier")
+                    : null;
+            if (identifier == null || identifier.trim().isEmpty()) {
+                promise.reject("INVALID_GEOFENCE", "Geofence identifier cannot be empty");
+                return;
+            }
+            if (!geofence.hasKey("latitude") || geofence.isNull("latitude")
+                    || !geofence.hasKey("longitude") || geofence.isNull("longitude")
+                    || !geofence.hasKey("radius") || geofence.isNull("radius")) {
+                promise.reject("INVALID_GEOFENCE", "Geofence requires numeric latitude, longitude, and radius");
+                return;
+            }
+
+            double latitude = geofence.getDouble("latitude");
+            double longitude = geofence.getDouble("longitude");
+            float radius = (float) geofence.getDouble("radius");
+            boolean notifyOnEntry = !geofence.hasKey("notifyOnEntry") || geofence.isNull("notifyOnEntry") || geofence.getBoolean("notifyOnEntry");
+            boolean notifyOnExit = !geofence.hasKey("notifyOnExit") || geofence.isNull("notifyOnExit") || geofence.getBoolean("notifyOnExit");
+            boolean notifyOnDwell = geofence.hasKey("notifyOnDwell") && !geofence.isNull("notifyOnDwell") && geofence.getBoolean("notifyOnDwell");
+            int loiteringDelay = (geofence.hasKey("loiteringDelay") && !geofence.isNull("loiteringDelay"))
+                    ? (int) geofence.getDouble("loiteringDelay")
+                    : CustomGeofenceManager.DEFAULT_LOITERING_DELAY_MS;
+            String extrasJson = (geofence.hasKey("extras") && !geofence.isNull("extras") && geofence.getMap("extras") != null)
+                    ? MapConverter.toJson(geofence.getMap("extras")).toString()
+                    : null;
+
+            CustomGeofenceManager.GeofenceZoneRecord record = new CustomGeofenceManager.GeofenceZoneRecord(
+                    identifier.trim(),
+                    latitude,
+                    longitude,
+                    radius,
+                    notifyOnEntry,
+                    notifyOnExit,
+                    notifyOnDwell,
+                    loiteringDelay,
+                    extrasJson
+            );
+
+            CustomGeofenceManager.getInstance(getReactApplicationContext())
+                    .addGeofence(record, new CustomGeofenceManager.GeofenceCallback() {
+                        @Override
+                        public void onSuccess() {
+                            promise.resolve(true);
+                        }
+
+                        @Override
+                        public void onError(@NonNull String code, @NonNull String message) {
+                            promise.reject(code, message);
+                        }
+                    });
+        } catch (Exception e) {
+            promise.reject("ADD_GEOFENCE_ERROR", e.getMessage(), e);
         }
-        // Registered zone into local tracker state
-        promise.resolve(true);
     }
 
     @ReactMethod
     public void removeGeofence(String identifier, final Promise promise) {
-        promise.resolve(true);
+        try {
+            CustomGeofenceManager.getInstance(getReactApplicationContext())
+                    .removeGeofence(identifier, new CustomGeofenceManager.GeofenceCallback() {
+                        @Override
+                        public void onSuccess() {
+                            promise.resolve(true);
+                        }
+
+                        @Override
+                        public void onError(@NonNull String code, @NonNull String message) {
+                            promise.reject(code, message);
+                        }
+                    });
+        } catch (Exception e) {
+            promise.reject("REMOVE_GEOFENCE_ERROR", e.getMessage(), e);
+        }
     }
 
     @ReactMethod
     public void removeGeofences(final Promise promise) {
-        promise.resolve(true);
+        try {
+            CustomGeofenceManager.getInstance(getReactApplicationContext())
+                    .removeAllGeofences(new CustomGeofenceManager.GeofenceCallback() {
+                        @Override
+                        public void onSuccess() {
+                            promise.resolve(true);
+                        }
+
+                        @Override
+                        public void onError(@NonNull String code, @NonNull String message) {
+                            promise.reject(code, message);
+                        }
+                    });
+        } catch (Exception e) {
+            promise.reject("REMOVE_GEOFENCES_ERROR", e.getMessage(), e);
+        }
     }
 
     @ReactMethod
     public void getGeofences(final Promise promise) {
-        WritableArray array = Arguments.createArray();
-        promise.resolve(array);
+        try {
+            List<CustomGeofenceManager.GeofenceZoneRecord> zones =
+                    CustomGeofenceManager.getInstance(getReactApplicationContext()).getGeofences();
+            WritableArray array = Arguments.createArray();
+            for (CustomGeofenceManager.GeofenceZoneRecord zone : zones) {
+                WritableMap map = Arguments.createMap();
+                map.putString("identifier", zone.identifier);
+                map.putDouble("latitude", zone.latitude);
+                map.putDouble("longitude", zone.longitude);
+                map.putDouble("radius", (double) zone.radius);
+                map.putBoolean("notifyOnEntry", zone.notifyOnEntry);
+                map.putBoolean("notifyOnExit", zone.notifyOnExit);
+                map.putBoolean("notifyOnDwell", zone.notifyOnDwell);
+                map.putInt("loiteringDelay", zone.loiteringDelay);
+                org.json.JSONObject extrasObj = zone.getExtrasObject();
+                if (extrasObj != null) {
+                    map.putMap("extras", MapConverter.toWritableMap(extrasObj));
+                }
+                array.pushMap(map);
+            }
+            promise.resolve(array);
+        } catch (Exception e) {
+            promise.reject("GET_GEOFENCES_ERROR", e.getMessage(), e);
+        }
     }
 
     @ReactMethod

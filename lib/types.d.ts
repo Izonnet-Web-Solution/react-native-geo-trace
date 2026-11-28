@@ -238,6 +238,10 @@ export interface GeofenceZone {
      * @example 60000 (1 minute)
      */
     loiteringDelay?: number;
+    /**
+     * Optional custom key-value metadata attached to this geofence and returned on trigger events.
+     */
+    extras?: Record<string, any>;
 }
 /**
  * Event payload emitted to `onGeofence` listener upon boundary transition.
@@ -260,6 +264,10 @@ export interface GeofenceEvent {
      * @unit milliseconds
      */
     timestamp: number;
+    /**
+     * Optional custom metadata attached when the geofence was registered.
+     */
+    extras?: Record<string, any>;
 }
 /**
  * Primary location breadcrumb entity recorded by the engine and stored in local SQLite database.
@@ -322,6 +330,10 @@ export interface LocationPoint {
      * Optional custom event identifier or reason (e.g. 'motionchange', 'geofence', 'heartbeat').
      */
     event?: string;
+    /**
+     * Optional custom metadata dictionary attached via `getCurrentPosition({ extras })` or geofences.
+     */
+    extras?: Record<string, any>;
 }
 /**
  * Filter options for querying offline cached records from SQLite database via `PathTracker.getLocations()`.
@@ -466,12 +478,12 @@ export interface TrackerConfig {
     /**
      * Controls whether to continue location tracking after the application is terminated.
      * If false on iOS, arms stationary geofence and SLC so that when user moves, iOS relaunches tracking in background.
-     * @default true
+     * @default true on iOS, false on Android
      */
     stopOnTerminate?: boolean;
     /**
      * Controls whether to resume location-tracking after the device reboots.
-     * @default false
+     * @default false on iOS, true on Android
      */
     startOnBoot?: boolean;
     /**
@@ -512,8 +524,8 @@ export interface TrackerConfig {
     autoSync?: boolean;
     /**
      * Minimum count of pending records in local SQLite required before autoSync triggers an HTTP upload.
-     * Setting to 1 uploads each fix in near real-time.
-     * @default 1
+     * Setting to 1 uploads each fix in near real-time (0 triggers immediately on Android).
+     * @default 1 on iOS, 0 on Android
      * @example 5
      */
     autoSyncThreshold?: number;
@@ -531,7 +543,8 @@ export interface TrackerConfig {
     method?: 'POST' | 'PUT';
     /**
      * Root JSON property name wrapping the locations payload.
-     * If omitted, defaults to array or single object depending on batchSync.
+     * Pass `'.'` on Android to send raw JSON arrays/objects without a wrapper property.
+     * @default undefined on iOS (raw JSON), 'location' on Android
      * @example "locations" or "data"
      */
     httpRootProperty?: string;
