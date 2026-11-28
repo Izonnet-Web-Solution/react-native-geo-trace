@@ -41,17 +41,17 @@
 `react-native-geo-trace` uses a developer-friendly commercial licensing model.
 
 ### 🧪 Free Evaluation Mode (Development & Testing)
-* **No License Key Required in Development**: The SDK automatically operates in **Evaluation Mode** when running on:
+* **No License Key Required in Development**: The SDK is completely **free in Dev / Debug mode** and automatically operates in **Evaluation Mode** when running on:
   - iOS Simulator
   - Android Emulator
   - Debug / Development builds
-* In Evaluation Mode, tracking, sync, geofencing, and battery features are active for local development and QA testing.
+* In Evaluation Mode, tracking, sync, geofencing, and battery features are active for local development and QA testing (see the [Testing & Route Simulation Guide](#-testing--route-simulation-guide) below).
 
-### 🏢 Production Commercial Licenses
-For Production / Release builds published to Google Play, Apple App Store, or distributed to real devices, a commercial license key bound to your Application Bundle Identifier / Package Name is required.
+### 🏢 Production & Release Trial Licenses
+For **Release / Production builds** tested on real physical devices or published to Google Play / Apple App Store, a valid commercial or trial license key bound to your Application Bundle Identifier / Package Name is required.
 
-* **Obtain / Purchase a License Key**:
-  Contact **`info@izonnet.com`** with your **iOS Bundle ID** and **Android Package Name** (plus release SHA-256 signing certificate fingerprint for Android) to request or purchase commercial license keys.
+* **Request a Release Trial Key or Purchase a Commercial License**:
+  Contact **`info@izonnet.com`** with your **iOS Bundle ID** and **Android Package Name** (plus release SHA-256 signing certificate fingerprint for Android) to obtain a **trial license key for Release testing** or a commercial production key.
 
 ---
 
@@ -560,6 +560,44 @@ Every location emitted via `onLocation` or uploaded to `config.url` adheres to t
   }
 }
 ```
+
+---
+
+## 🧪 Testing & Route Simulation Guide
+
+You can test the full SDK (continuous GPS tracking, odometer, geofencing, background execution, and HTTP sync) **for free in Development / Debug builds** without needing a license key.
+
+### 1. Testing on iOS Simulator (Trip Simulation)
+Apple's iOS Simulator includes built-in GPS trip presets so you can test movement speeds and geofence crossings without walking outside:
+
+1. Open your app in the **iOS Simulator** (Debug build) and start tracking via `PathTracker.start()`.
+2. In the macOS menu bar for Simulator, open **`Features` → `Location`** (on older Xcode versions: **`Device` → `Location`**) and pick a simulated trip:
+   * **`City Run`** — Simulates running/walking pace to test `distanceFilter`, odometer increments, and `onLocation` events.
+   * **`City Bicycle Ride`** — Simulates medium urban speed to test dynamic speed-based distance filter elasticity.
+   * **`Freeway Drive`** — Simulates highway driving to test high-frequency updates and `autoSync` HTTP batches.
+   * **`Custom Location...`** — Enter exact `Latitude` / `Longitude` coordinates to jump inside or outside a geofence zone (`ENTER`, `EXIT`, `DWELL`).
+3. **Test Background & Stationary Sleep:**
+   * Send the app to the background (`Cmd + Shift + H` or **`Device` → `Lock`**) while **`Freeway Drive`** or **`City Run`** is running to observe background updates and `showsBackgroundLocationIndicator`.
+   * Switch Location to **`None`** or stay on a single **`Custom Location...`** for `stopTimeout` minutes to observe the transition into `STATIONARY` sleep (`onMotionChange`).
+
+### 2. Testing on Android Emulator (Routes & Playback)
+The Android Emulator lets you replay full multi-point driving/walking routes using Extended Controls:
+
+1. Launch your app on the **Android Emulator** (Debug build) and grant location permissions when prompted.
+2. Click the **`...` / `⋮` (Three-Dot Extended Controls)** icon on the emulator's side toolbar and select **`Location`**.
+3. **Simulate Moving Routes (`Routes` tab):**
+   * Switch to the **`Routes`** tab in the Location window.
+   * Search start and destination points on the map (or load a `.gpx` / `.kml` route file), choose your playback speed, and click **`Play Route`**.
+   * Verify `onLocation` breadcrumbs, notification speed/odometer updates, and `onGeofence` transitions as the marker crosses your configured zones.
+4. **Simulate Static Points & Geofence Testing (`Single Points` tab):**
+   * Use **`Single Points`** → **`Set Location`** to jump coordinates inside or outside registered `GeofenceZone` boundaries (`ENTER`, `EXIT`, and wait `loiteringDelay` ms for `DWELL`).
+   * Toggle GPS off via Emulator Quick Settings to verify `LOCATION_SERVICES_DISABLED` and `PathTracker.requestLocationSettings()`.
+
+### 3. Testing in Release Mode (Real Devices)
+* In **Release / Production builds** on physical Android or iOS devices, offline cryptographic license verification is strictly enforced.
+* To get a **Trial License Key for Release Mode testing**, contact **`info@izonnet.com`** with:
+  * Your **iOS Bundle ID** (e.g., `com.yourcompany.app`)
+  * Your **Android Package Name** + **Release keystore SHA-256 fingerprint**
 
 ---
 
