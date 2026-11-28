@@ -3,7 +3,7 @@ require 'json'
 package_file = File.join(__dir__, 'package.json')
 package = File.exist?(package_file) ? JSON.parse(File.read(package_file)) : {
   "name" => "react-native-geo-trace",
-  "version" => "1.0.0",
+  "version" => "1.0.1",
   "description" => "Production-grade background path tracker for React Native",
   "license" => "SEE LICENSE IN LICENSE",
   "author" => "GeoTrace <info@izonnet.com>"
